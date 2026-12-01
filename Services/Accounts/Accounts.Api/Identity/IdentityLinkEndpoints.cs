@@ -17,10 +17,10 @@ public static class IdentityLinkEndpoints
         endpoints.MapPost("/internal/identity/self", ProvisionAsync).RequireAuthorization(authenticated);
     }
 
-    private static async Task<IResult> ResolveAsync(ClaimsPrincipal caller, IConfiguration configuration,
+    private static async Task<IResult> ResolveAsync(ClaimsPrincipal caller,
         IdentityLinkService links, CancellationToken cancellationToken)
     {
-        if (!TryIdentity(caller, configuration, out var issuer, out var subject)) return Results.Forbid();
+        if (!TryIdentity(caller, out var issuer, out var subject)) return Results.Forbid();
         var id = await links.ResolveAsync(issuer, subject, cancellationToken);
         return id is null ? Results.Forbid() : Results.Ok(new { userId = id.Value });
     }
@@ -28,7 +28,8 @@ public static class IdentityLinkEndpoints
     private static async Task<IResult> ProvisionAsync(ClaimsPrincipal caller, IConfiguration configuration,
         IdentityLinkService links, CancellationToken cancellationToken)
     {
-        if (!TryIdentity(caller, configuration, out var issuer, out var subject)) return Results.Forbid();
+        if (configuration["Authentication:Provider"] != "IdentityJwt" ||
+            !TryIdentity(caller, out var issuer, out var subject)) return Results.Forbid();
         var email = SingleClaim(caller, "email");
         var verified = SingleClaim(caller, "email_verified");
         var name = SingleClaim(caller, "unique_name");
@@ -49,13 +50,12 @@ public static class IdentityLinkEndpoints
         }
     }
 
-    private static bool TryIdentity(ClaimsPrincipal caller, IConfiguration configuration,
+    private static bool TryIdentity(ClaimsPrincipal caller,
         out string issuer, out string subject)
     {
         issuer = SingleClaim(caller, "iss") ?? string.Empty;
         subject = SingleClaim(caller, "sub") ?? string.Empty;
-        return configuration["Authentication:Provider"] == "IdentityJwt" &&
-            !string.IsNullOrWhiteSpace(issuer) && !string.IsNullOrWhiteSpace(subject) &&
+        return !string.IsNullOrWhiteSpace(issuer) && !string.IsNullOrWhiteSpace(subject) &&
             Encoding.UTF8.GetByteCount(issuer) <= 1024 && Encoding.UTF8.GetByteCount(subject) <= 512;
     }
 

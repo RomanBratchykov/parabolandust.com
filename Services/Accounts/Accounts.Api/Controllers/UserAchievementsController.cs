@@ -1,6 +1,8 @@
 using Accounts.Bll;
 using Accounts.Bll.Contracts;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Platform.ServiceDefaults.Authorization;
 
 namespace Accounts.Api.Controllers;
 
@@ -9,6 +11,7 @@ namespace Accounts.Api.Controllers;
 public sealed class UserAchievementsController(IAccountsService accountsService) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Policy = PlatformAuthorization.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

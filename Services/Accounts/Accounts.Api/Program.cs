@@ -11,14 +11,14 @@ using Accounts.Api.Messaging;
 using Accounts.Api.Identity;
 using Accounts.Dal.Repositories;
 using Platform.ServiceDefaults.Authentication;
+using Platform.ServiceDefaults.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options =>
     options.ConfigureEndpointDefaults(endpoint => endpoint.Protocols = HttpProtocols.Http1AndHttp2));
 builder.AddServiceDefaults();
 builder.Services.AddPlatformAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization(options => options.AddPolicy("InterimAdmin", policy =>
-    policy.AddAuthenticationSchemes(PlatformAuthentication.Scheme).RequireRole("Admin")));
+builder.Services.AddPlatformAuthorization(builder.Configuration);
 builder.AddAccountsMessaging();
 builder.AddRedisDistributedCache("redis", options => options.DisableHealthChecks = true);
 builder.Services.AddPlatformCaching();
@@ -34,6 +34,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddAccountsBll(connectionString);
 builder.Services.AddScoped(_ => new IdentityLinkRepository(connectionString));
 builder.Services.AddScoped<IdentityLinkService>();
+builder.Services.AddScoped<AccountsOwnerGuard>();
 builder.Services.AddHealthChecks().AddNpgSql(connectionString, healthQuery: "SELECT 1",
     name: "accounts-db", tags: ["database", "postgresql", "ready"], timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddAccountsCaching();
@@ -59,9 +60,9 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers().RequireAuthorization("InterimAdmin");
+app.MapControllers().RequireAuthorization(PlatformAuthentication.BusinessPolicy);
 app.MapIdentityLinks();
-app.MapGrpcService<AccountsGrpcService>().RequireAuthorization("InterimAdmin");
+app.MapGrpcService<AccountsGrpcService>().RequireAuthorization(PlatformAuthorization.OrdersRead);
 app.MapGrpcHealthChecksService();
 app.MapDefaultEndpoints();
 
