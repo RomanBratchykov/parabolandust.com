@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+  namespace: parabolandust-lab10
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Authentication__Provider: "IdentityJwt"
+  Jwt__Issuer: "parabolandust-auth"
+  Jwt__Audience: "parabolandust-api"
+  LAB10_CONFIG_MARKER: "v1"
+  services__auth-api__http__0: "http://auth-api"
+  services__accounts-api__http__0: "http://accounts-api"
+  services__newsletters-api__http__0: "http://newsletters-api"
+  services__gamestats-api__http__0: "http://gamestats-api"
+  services__aggregator__http__0: "http://aggregator"
+  services__payments-api__http__0: "http://payments-api"
+  Services__AccountsIdentityBaseUrl: "http://accounts-api"

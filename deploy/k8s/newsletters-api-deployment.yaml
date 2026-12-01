@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: newsletters-api
+  namespace: parabolandust-lab10
+  labels:
+    app: newsletters-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: newsletters-api
+  template:
+    metadata:
+      labels:
+        app: newsletters-api
+    spec:
+      containers:
+        - name: newsletters-api
+          image: newsletters-api:lab10-v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: platform-config
+            - secretRef:
+                name: newsletters-secrets
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
