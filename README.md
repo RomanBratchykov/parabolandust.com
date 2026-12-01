@@ -702,3 +702,14 @@ The platform supports three authentication providers selected at startup via `Au
    - `Platform.ServiceDefaults/Authorization/` enforces `[RequirePermission]` locally on every matrix endpoint (`/orders`, `/products`, `/payments`) and fails closed on missing or malformed `authorization.permissions` claims.
 
 See [Lab 9 runtime verification checklist](docs/lab9-verification.md), [defense notes](docs/lab9/defense-notes.md), and the [Postman collection](docs/lab9/postman-collection.json) + [placeholder environment](docs/lab9/postman-environment.json).
+
+
+## Lab 10 Kubernetes deployment
+
+Both Aspirate whole-platform export and handwritten Kubernetes manifests (`deploy/k8s/`) are supported for namespace `parabolandust-lab10`:
+
+- **Dockerfiles:** [Newsletters.Api Dockerfile](Services/Newsletters/Newsletters.Api/Dockerfile) and [Platform.ApiGateway Dockerfile](Platform.ApiGateway/Dockerfile) build multi-stage .NET 10 non-root images listening on HTTP `8080`.
+- **Handwritten manifests:** `deploy/k8s/{namespace,configmap,gateway-deployment,gateway-service,newsletters-api-deployment,newsletters-api-service}.yaml` configure `replicas: 2`, `imagePullPolicy: IfNotPresent`, `ClusterIP` (`80 -> 8080`), `/health/live`, `/health/ready`, and `envFrom` (`platform-config` + external Secrets).
+- **Cluster portability:** `Platform.AppHost` skips host-local bind mounts in publish mode (`IsPublishMode`), and `Platform.Aggregator` supports `Downstream:UseHttp=true` for internal ClusterIP gRPC.
+
+See [deploy/k8s/README.md](deploy/k8s/README.md), [Lab 10 verification checklist](docs/lab10-verification.md), and [Lab 10 defense notes](docs/lab10/defense-notes.md).
