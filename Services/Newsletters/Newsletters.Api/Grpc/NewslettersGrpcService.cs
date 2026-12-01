@@ -4,16 +4,20 @@ using Newsletters.Bll.Services;
 using Newsletters.Domain.Exceptions;
 using Newsletters.Grpc;
 using Platform.ServiceDefaults;
+using Platform.ServiceDefaults.Authorization;
 
 namespace Newsletters.Api.Grpc;
 
-public sealed class NewslettersGrpcService(INewsletterService newsletters, BusinessMetrics metrics) : NewslettersReader.NewslettersReaderBase
+public sealed class NewslettersGrpcService(
+    INewsletterService newsletters, CallerAccountResolver resolver, BusinessMetrics metrics) : NewslettersReader.NewslettersReaderBase
 {
     public override async Task<UserSubscriptionsReply> GetUserSubscriptions(UserRequest request, ServerCallContext context)
     {
         using var operation = metrics.Start("subscriptions.read");
         if (request.UserId <= 0)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "User ID must be positive."));
+        if (!await resolver.CanServiceOrOwnerReadAsync(context.GetHttpContext(), request.UserId, context.CancellationToken))
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Caller cannot access these subscriptions."));
         try
         {
             var user = await newsletters.GetUserSubscriptionsAsync(request.UserId, context.CancellationToken);

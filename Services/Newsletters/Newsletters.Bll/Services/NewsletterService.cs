@@ -59,6 +59,33 @@ public sealed class NewsletterService(
         return mapper.Map<NewsletterDto>(newsletter);
     }
 
+    public async Task<NewsletterDto> UpdateAsync(
+        long id, UpdateNewsletterRequest request, CancellationToken cancellationToken = default)
+    {
+        var newsletter = await unitOfWork.Newsletters.GetByIdAsync(id, cancellationToken)
+            ?? throw new EntityNotFoundException($"Newsletter {id} was not found.");
+        if (newsletter.IsDeleted)
+            throw new EntityNotFoundException($"Newsletter {id} was not found.");
+
+        newsletter.Update(request.Title, request.MainInfo, request.ImageUrl,
+            string.IsNullOrWhiteSpace(request.UpdatedBy) ? "api" : request.UpdatedBy, DateTimeOffset.UtcNow);
+        unitOfWork.Newsletters.Update(newsletter);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return mapper.Map<NewsletterDto>(newsletter);
+    }
+
+    public async Task DeleteAsync(long id, string updatedBy, CancellationToken cancellationToken = default)
+    {
+        var newsletter = await unitOfWork.Newsletters.GetByIdAsync(id, cancellationToken)
+            ?? throw new EntityNotFoundException($"Newsletter {id} was not found.");
+        if (newsletter.IsDeleted)
+            throw new EntityNotFoundException($"Newsletter {id} was not found.");
+
+        newsletter.SoftDelete(string.IsNullOrWhiteSpace(updatedBy) ? "api" : updatedBy, DateTimeOffset.UtcNow);
+        unitOfWork.Newsletters.Update(newsletter);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task PublishAsync(
         long id, PublishNewsletterRequest request, CancellationToken cancellationToken = default)
     {

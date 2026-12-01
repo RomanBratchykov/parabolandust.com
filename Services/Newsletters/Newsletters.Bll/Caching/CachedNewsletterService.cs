@@ -40,6 +40,19 @@ public sealed class CachedNewsletterService(INewsletterService inner, ICacheAsid
         return result;
     }
 
+    public async Task<NewsletterDto> UpdateAsync(long id, UpdateNewsletterRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await inner.UpdateAsync(id, request, cancellationToken);
+        await invalidator.InvalidateAsync(["newsletters"], "newsletter updated");
+        return result;
+    }
+
+    public async Task DeleteAsync(long id, string updatedBy, CancellationToken cancellationToken = default)
+    {
+        await inner.DeleteAsync(id, updatedBy, cancellationToken);
+        await invalidator.InvalidateAsync(["newsletters"], "newsletter deleted");
+    }
+
     public async Task PublishAsync(long id, PublishNewsletterRequest request, CancellationToken cancellationToken = default)
     {
         await inner.PublishAsync(id, request, cancellationToken);

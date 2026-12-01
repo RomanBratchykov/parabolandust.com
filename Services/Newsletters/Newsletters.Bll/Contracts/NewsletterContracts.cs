@@ -30,6 +30,12 @@ public sealed record CreateNewsletterRequest(
     [Required, MinLength(1)] string MainInfo,
     [StringLength(2048)] string? ImageUrl);
 
+public sealed record UpdateNewsletterRequest(
+    [Required, StringLength(200, MinimumLength = 1)] string Title,
+    [Required, MinLength(1)] string MainInfo,
+    [StringLength(2048)] string? ImageUrl,
+    [StringLength(100)] string? UpdatedBy = null);
+
 public sealed record PublishNewsletterRequest(
     [Required, StringLength(100, MinimumLength = 1)] string PublishedBy);
 

@@ -3,20 +3,29 @@ using Microsoft.AspNetCore.Mvc;
 using Newsletters.Bll.Contracts;
 using Newsletters.Bll.Services;
 using Platform.ServiceDefaults;
+using Platform.ServiceDefaults.Authorization;
 
 namespace Newsletters.Api.Controllers;
 
 [ApiController]
 [Route("api/subscriptions")]
-public sealed class SubscriptionsController(ISubscriptionService service, BusinessMetrics metrics) : ControllerBase
+public sealed class SubscriptionsController(
+    ISubscriptionService service, CallerAccountResolver resolver, BusinessMetrics metrics) : ControllerBase
 {
     [HttpGet("{id:long}")]
+    [RequirePermission(PlatformAuthorization.ProductsRead)]
     [ProducesResponseType(typeof(SubscriptionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SubscriptionDto>> GetById(long id, CancellationToken cancellationToken)
-        => Ok(await service.GetByIdAsync(id, cancellationToken));
+    {
+        var subscription = await service.GetByIdAsync(id, cancellationToken);
+        if (!await resolver.CanAccessUserAsync(HttpContext, subscription.UserId, cancellationToken))
+            return Forbid();
+        return Ok(subscription);
+    }
 
     [HttpPost]
+    [RequirePermission(PlatformAuthorization.ProductsRead)]
     [ProducesResponseType(typeof(SubscriptionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -26,6 +35,8 @@ public sealed class SubscriptionsController(ISubscriptionService service, Busine
         [FromServices] IValidator<CreateSubscriptionRequest> validator,
         CancellationToken cancellationToken)
     {
+        if (!await resolver.CanAccessUserAsync(HttpContext, request.UserId, cancellationToken))
+            return Forbid();
         using var operation = metrics.Start("subscription.create");
         var validation = await validator.ValidateAsync(request, cancellationToken);
         if (!validation.IsValid)

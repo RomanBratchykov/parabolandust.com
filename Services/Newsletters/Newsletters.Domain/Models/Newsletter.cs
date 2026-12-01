@@ -71,4 +71,34 @@ public class Newsletter
         UpdatedBy = updatedBy;
         RowVersion++;
     }
+
+    public void Update(string title, string mainInfo, string? imageUrl, string updatedBy, DateTimeOffset updatedAt)
+    {
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 200)
+            throw new ArgumentException("Title is required and must be at most 200 characters.", nameof(title));
+        if (string.IsNullOrWhiteSpace(mainInfo))
+            throw new ArgumentException("Main information is required.", nameof(mainInfo));
+        if (imageUrl?.Length > 2048)
+            throw new ArgumentException("Image URL must be at most 2048 characters.", nameof(imageUrl));
+        if (string.IsNullOrWhiteSpace(updatedBy))
+            throw new ArgumentException("Updater is required.", nameof(updatedBy));
+
+        Title = title;
+        MainInfo = mainInfo;
+        ImageUrl = imageUrl;
+        UpdatedAt = updatedAt;
+        UpdatedBy = updatedBy;
+        RowVersion++;
+    }
+
+    public void SoftDelete(string updatedBy, DateTimeOffset updatedAt)
+    {
+        if (string.IsNullOrWhiteSpace(updatedBy))
+            throw new ArgumentException("Updater is required.", nameof(updatedBy));
+
+        IsDeleted = true;
+        UpdatedAt = updatedAt;
+        UpdatedBy = updatedBy;
+        RowVersion++;
+    }
 }

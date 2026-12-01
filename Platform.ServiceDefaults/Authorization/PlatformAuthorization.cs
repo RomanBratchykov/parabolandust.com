@@ -57,6 +57,12 @@ public static class PlatformAuthorization
             throw new InvalidOperationException("Authentication:Provider must be IdentityJwt, IdentityServer or Keycloak.");
 
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddHttpClient(CallerAccountResolver.ClientName, client =>
+        {
+            client.BaseAddress = new Uri(configuration["Services:AccountsIdentityBaseUrl"] ?? "https+http://accounts-api");
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
+        services.AddScoped<CallerAccountResolver>();
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AdminOnly, policy =>

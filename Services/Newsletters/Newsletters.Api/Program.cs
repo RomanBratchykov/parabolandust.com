@@ -13,13 +13,13 @@ using Serilog;
 using Serilog.Context;
 using Newsletters.Api.Messaging;
 using Platform.ServiceDefaults.Authentication;
+using Platform.ServiceDefaults.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddPlatformAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization(options => options.AddPolicy("InterimAdmin", policy =>
-    policy.AddAuthenticationSchemes(PlatformAuthentication.Scheme).RequireRole("Admin")));
+builder.Services.AddPlatformAuthorization(builder.Configuration);
 builder.AddNewslettersMessaging();
 builder.AddRedisDistributedCache("redis", options => options.DisableHealthChecks = true);
 builder.Services.AddPlatformCaching();
@@ -63,8 +63,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapControllers().RequireAuthorization("InterimAdmin");
-app.MapGrpcService<NewslettersGrpcService>().RequireAuthorization("InterimAdmin");
+app.MapControllers().RequireAuthorization(PlatformAuthentication.BusinessPolicy);
+app.MapGrpcService<NewslettersGrpcService>().RequireAuthorization(PlatformAuthorization.ProductsRead);
 app.MapGrpcHealthChecksService();
 app.MapDefaultEndpoints();
 
