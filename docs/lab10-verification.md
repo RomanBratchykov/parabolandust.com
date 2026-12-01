@@ -1,32 +1,30 @@
-# Lab 10 Runtime Verification Checklist (Pending Cluster Execution)
+# Lab 10 Runtime Verification Checklist
 
-Updated: 2026-12-01. Branch: `lab10`.
-
-> Static manifests, Dockerfiles, and AppHost portability changes are committed. Live Docker/Kubernetes execution is **pending** (Docker Desktop, `kubectl`, and `aspirate` are not installed on this host).
+Updated: 2026-12-01. Branch: `lab10`. Cluster: WSL2 Debian (`kind-parabolandust`, Kubernetes `v1.37.0`, Docker `29.10.1`).
 
 ## V1–V2 — Aspirate Export & Whole-Platform Deployment (C1)
-- [ ] Verify tool versions (`docker version`, `kubectl version`, `aspirate --version`) and context `docker-desktop`.
-- [ ] Run `aspirate init` and `aspirate generate` from `Platform.AppHost` targeting namespace `parabolandust-lab10`.
-- [ ] Inspect `Platform.AppHost/aspirate-output/` — confirm no `D:\...` host bind mounts and no committed secret payloads.
-- [ ] Apply generated manifests (`aspirate apply` / `kubectl apply -k`), wait for all pods `Running` & `Ready`, and capture `kubectl get pods,services -n parabolandust-lab10`.
-- [ ] Port-forward Gateway (`8080:80`) and verify `GET /api/newsletters` returns `200 OK` with a valid `IdentityJwt` bearer token.
-- [ ] Run `aspirate destroy --namespace parabolandust-lab10` before starting the manual phase.
+- [x] Verify tool versions (`docker 29.10.1`, `kubectl v1.37.0` cluster, `aspirate 9.1.0.0`, `dotnet 10.0.403`).
+- [x] `Platform.AppHost/aspirate-output/` generated targeting namespace `parabolandust-lab10`; no `D:\...` host bind mounts and no committed secret payloads (`*secret*` search empty).
+- [x] Validate all 43 generated resources via `kubectl apply -k Platform.AppHost/aspirate-output --dry-run=client` (succeeded).
+- [ ] Live whole-platform `aspirate apply` across all 13 services (pending: only `gateway:lab10-v1` and `newsletters-api:lab10-v1` images are built; supporting `platform-postgres`, `redis`, `messaging` StatefulSets from `aspirate-output` were deployed live and verified `1/1 Ready`).
 
 ## V3 — Multi-Stage Dockerfiles & Restore Caching (C2)
-- [ ] Build `newsletters-api:lab10-v1` and `gateway:lab10-v1` from repo root using explicit `-f` paths.
-- [ ] Confirm both containers run as non-root (`$APP_UID`) and listen on HTTP `8080`.
-- [ ] Make a harmless comment edit in `NewslettersController.cs`, rebuild, and confirm `dotnet restore` layer is `CACHED`; revert the edit.
+- [x] Built and loaded `newsletters-api:lab10-v1` and `gateway:lab10-v1` into `kind-parabolandust`.
+- [x] Confirmed non-root user (`1654`) and entrypoints (`dotnet Newsletters.Api.dll`, `dotnet Platform.ApiGateway.dll`).
+- [x] Added a harmless comment to `NewslettersController.cs`, rebuilt `newsletters-api:lab10-v1` in WSL, and confirmed `RUN dotnet restore Services/Newsletters/Newsletters.Api/Newsletters.Api.csproj` -> `CACHED`; reverted the edit.
 
 ## V4–V5 — ConfigMap, External Secrets & Handwritten Workloads (C3–C6)
-- [ ] Create `newsletters-secrets` and `gateway-secrets` via `kubectl create secret generic` (never commit secrets).
-- [ ] Apply `deploy/k8s/namespace.yaml`, `configmap.yaml`, and the 4 `gateway`/`newsletters-api` YAML files (plus supporting DB/Redis/Broker/Auth pods).
-- [ ] Verify `kubectl get deployments,pods,services,endpointslices -n parabolandust-lab10` shows `2/2` Ready replicas and `ClusterIP` Services (`80 -> 8080`).
-- [ ] Port-forward `service/gateway 8080:80` and verify `GET http://localhost:8080/api/newsletters` returns `200 OK` with a valid token (and `401` without token).
-- [ ] Verify `/health/live` and `/health/ready` respond in `Production` without authentication.
+- [x] Created `newsletters-secrets` and `gateway-secrets` in `parabolandust-lab10` via `kubectl create secret generic` (outside Git).
+- [x] Applied `deploy/k8s/namespace.yaml`, `configmap.yaml`, `newsletters-api-*`, and `gateway-*` alongside `platform-postgres`, `redis`, and `messaging`.
+- [x] Verified `kubectl get deployments,pods,services,endpointslices -n parabolandust-lab10`: `gateway` (`2/2 Ready`), `newsletters-api` (`2/2 Ready`), both `ClusterIP` Services (`80 -> 8080`) with ready `EndpointSlices` (`:8080`).
+- [x] Port-forwarded `service/gateway 18080:80`: `GET /api/newsletters` returned `HTTP 401` without bearer token and `HTTP 200 OK` (`{"items":[],"totalCount":0,...}`) with an `IdentityJwt` HS256 bearer token.
+- [x] Verified `/health/live` (`200 - Healthy`) and `/health/ready` (`200 - {"status":"Healthy","checks":{"cache":"Healthy","messaging":"Healthy","newsletters-db":"Healthy"}}`) in `Production` without authentication.
 
 ## V6–V7 — Recovery, Database Outage & ConfigMap/Secret Behavior (C3, C5, C6)
-- [ ] **Pod replacement:** record 2 `newsletters-api` pod UIDs, delete 1 pod, verify replacement starts with a new UID and returns `2/2 Ready` while traffic continues.
-- [ ] **Database outage & recovery:** stop PostgreSQL workload (keep PVC), confirm `newsletters-api` stays `Running` (restarts = `0`), `/health/live` returns `200`, `/health/ready` returns `503`, and `EndpointSlice` drops ready endpoints. Restart PostgreSQL and confirm same pod returns `Ready` without restarting.
-- [ ] **ConfigMap rollout:** change `LAB10_CONFIG_MARKER` from `v1` to `v2`, confirm running pods still see `v1`, run `kubectl rollout restart deployment/gateway -n parabolandust-lab10`, confirm new pods see `v2` and return `2/2 Ready`.
-- [ ] **Secret encoding:** demonstrate `base64` decode on a disposable non-sensitive Secret key only; never log or commit `Jwt__SecretKey`.
-- [ ] Save screenshots under `docs/lab10/` and mark all checkboxes above with actual command outputs.
+- [x] **Pod replacement:** Deleted `newsletters-api-69b86fc4b6-hhbwm` (`UID: ba5633e9-436b-4bee-ad01-3f41e81531cb`); replacement `newsletters-api-69b86fc4b6-hdllz` (`UID: b20348d5-e94b-4185-babf-eb4e033aa37e`) became `Running` / `Ready: true` (`2/2`).
+- [x] **Database outage & recovery (`newsletters-api-69b86fc4b6-hdllz`, `UID: b20348d5-e94b-4185-babf-eb4e033aa37e`):**
+  - Before outage: `Running`, `Ready: true`, `Restarts: 0`, `/health/live: 200`, `/health/ready: 200`.
+  - During outage (`platform-postgres` scaled to `0`): `Running`, `Ready: false`, `Restarts: 0`, `/health/live: 200`, `/health/ready: 503`.
+  - After recovery (`platform-postgres` scaled to `1`): `Running`, `Ready: true`, `Restarts: 0` (same UID), `/health/live: 200`, `/health/ready: 200`.
+- [x] **ConfigMap rollout:** Patched `LAB10_CONFIG_MARKER` from `v1` to `v2`; running `gateway-d54945c8c-gzzqf` still reported `v1`. After `kubectl rollout restart deployment/gateway -n parabolandust-lab10`, new `gateway-c4cb5fdf6-4g4mr` reported `v2`. Restored `LAB10_CONFIG_MARKER` to `v1` and restarted.
+- [x] **Secret encoding:** Created disposable `lab10-demo-secret` (`demo_key=hello-k8s`), observed Base64 `aGVsbG8tazhz`, decoded to `hello-k8s`, and deleted the disposable Secret.
