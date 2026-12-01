@@ -56,6 +56,8 @@ public sealed class NewsletterBusinessMetricsTests
         public Task<NewsletterDto> GetByIdAsync(long id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<NewsletterDetailsDto> GetWithDetailsAsync(long id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<NewsletterDto> CreateAsync(CreateNewsletterRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<NewsletterDto> UpdateAsync(long id, UpdateNewsletterRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task DeleteAsync(long id, string updatedBy, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<UserSubscriptionsDto> GetUserSubscriptionsAsync(long userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<SubscriberDto>> GetActiveSubscribersAsync(long newsletterId, DateTimeOffset since, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }

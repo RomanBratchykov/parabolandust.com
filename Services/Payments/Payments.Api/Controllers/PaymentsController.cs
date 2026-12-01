@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Payments.Api.Authorization;
+using Platform.ServiceDefaults.Authorization;
 
 namespace Payments.Api.Controllers;
 

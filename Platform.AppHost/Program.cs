@@ -37,7 +37,8 @@ var postmanSecret = builder.AddParameter("identityserver-postman-secret", secret
 var aggregatorSecret = builder.AddParameter("identityserver-aggregator-secret", secret: true);
 var swaggerRedirect = builder.AddParameter("identityserver-swagger-redirect-uri");
 
-IResourceBuilder<ProjectResource> ConfigureBusinessAuthentication(IResourceBuilder<ProjectResource> project)
+IResourceBuilder<ProjectResource> ConfigureBusinessAuthentication(
+    IResourceBuilder<ProjectResource> project, string? serviceAudience = null)
 {
     project.WithEnvironment("Authentication__Provider", authProvider);
     if (authProvider == "IdentityJwt")
@@ -49,8 +50,11 @@ IResourceBuilder<ProjectResource> ConfigureBusinessAuthentication(IResourceBuild
     else
     {
         project.WithEnvironment("Authentication__Authority", authAuthority!)
-            .WithEnvironment("Authentication__Audience", authAudience!)
             .WithEnvironment("Authentication__RequireHttpsMetadata", requireHttpsMetadata);
+        if (!string.IsNullOrWhiteSpace(serviceAudience))
+            project.WithEnvironment("Authentication__Audience", serviceAudience);
+        else
+            project.WithEnvironment("Authentication__Audience", authAudience!);
     }
     return project;
 }
@@ -96,36 +100,51 @@ builder.AddProject<Projects.Platform_IdentityServer>("identity-server")
     .WithEnvironment("Clients__Swagger__RedirectUri", swaggerRedirect)
     .WithHttpHealthCheck("/health/ready", endpointName: "https");
 
+var ordersAudience = authProvider == "Keycloak" ? "orders-api" : authProvider == "IdentityServer" ? "orders_api" : null;
+var productsAudience = authProvider == "Keycloak" ? "products-api" : authProvider == "IdentityServer" ? "products_api" : null;
+var gatewayAudience = authProvider == "Keycloak" ? "orders-api,products-api,payments-api" :
+    authProvider == "IdentityServer" ? "orders_api,products_api" : null;
+
 var accounts = ConfigureBusinessAuthentication(builder.AddProject<Projects.Accounts_Api>("accounts-api", launchProfileName: "http")
-    .WithHttpsEndpoint(name: "https"))
+    .WithHttpsEndpoint(name: "https"), ordersAudience)
     .WithReference(accountsDb).WaitFor(accountsDb)
     .WithReference(messaging).WaitFor(messaging)
     .WithReference(redis)
     .WithHttpHealthCheck("/health/ready", endpointName: "http");
 var newsletters = ConfigureBusinessAuthentication(builder.AddProject<Projects.Newsletters_Api>("newsletters-api", launchProfileName: "http")
-    .WithHttpsEndpoint(name: "https"))
+    .WithHttpsEndpoint(name: "https"), productsAudience)
     .WithReference(newslettersDb).WaitFor(newslettersDb)
     .WithReference(messaging).WaitFor(messaging)
     .WithReference(redis)
+    .WithReference(accounts)
     .WithHttpHealthCheck("/health/ready", endpointName: "http");
 var gameStats = ConfigureBusinessAuthentication(builder.AddProject<Projects.GameStats_WebApi>("gamestats-api")
     .WithHttpEndpoint(name: "http")
-    .WithHttpsEndpoint(name: "https"))
+    .WithHttpsEndpoint(name: "https"), ordersAudience)
     .WithReference(gameStatsDb).WaitFor(gameStatsDb)
     .WithReference(messaging).WaitFor(messaging)
     .WithReference(redis)
+    .WithReference(accounts)
     .WithHttpHealthCheck("/health/ready", endpointName: "http");
 
 var aggregator = ConfigureBusinessAuthentication(builder.AddProject<Projects.Platform_Aggregator>("aggregator")
-    .WithHttpEndpoint(name: "http"))
+    .WithHttpEndpoint(name: "http"), ordersAudience)
     .WithReference(accounts).WithReference(newsletters).WithReference(gameStats)
     .WithReference(redis)
     .WaitFor(accounts).WaitFor(newsletters).WaitFor(gameStats)
     .WithHttpHealthCheck("/health/ready", endpointName: "http");
+if (authProvider == "IdentityServer")
+{
+    aggregator
+        .WithEnvironment("ServiceCredentials__TokenEndpoint", "https://localhost:5002/connect/token")
+        .WithEnvironment("ServiceCredentials__ClientId", "aggregator_service")
+        .WithEnvironment("ServiceCredentials__ClientSecret", aggregatorSecret)
+        .WithEnvironment("ServiceCredentials__Scopes", "orders.read products.read");
+}
 
 ConfigureBusinessAuthentication(builder.AddProject<Projects.Platform_ApiGateway>("gateway")
     .WithHttpEndpoint(port: 5000, name: "http")
-    .WithHttpsEndpoint(port: 5001, name: "https"))
+    .WithHttpsEndpoint(port: 5001, name: "https"), gatewayAudience)
     .WithReference(auth).WithReference(accounts).WithReference(newsletters).WithReference(gameStats).WithReference(aggregator).WithReference(payments)
     .WaitFor(auth).WaitFor(accounts).WaitFor(newsletters).WaitFor(gameStats).WaitFor(aggregator).WaitFor(payments)
     .WithHttpHealthCheck("/health/ready", endpointName: "http");

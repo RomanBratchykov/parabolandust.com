@@ -59,7 +59,11 @@ public static class PlatformAuthentication
                 throw new InvalidOperationException("HTTP authority or metadata is allowed only in Development.");
             if (uri.Scheme == Uri.UriSchemeHttp && requireHttps)
                 throw new InvalidOperationException("HTTP authority requires Authentication:RequireHttpsMetadata=false in Development.");
-            validation.ValidAudience = audience;
+            var audiences = audience.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (audiences.Length == 1)
+                validation.ValidAudience = audiences[0];
+            else
+                validation.ValidAudiences = audiences;
         }
 
         services.AddAuthentication(options =>

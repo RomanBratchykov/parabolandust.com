@@ -28,9 +28,19 @@ public sealed class RealmStack : Stack
             AccountTheme = "keycloak"
         }, options);
 
-        var roles = new Dictionary<string, Role>();
-        foreach (var roleName in new[] { "admin", "manager", "user", "guest" })
-            roles[roleName] = new Role($"realm-{roleName}", new RoleArgs { RealmId = realm.Id, Name = roleName });
+        var roles = new Dictionary<string, Role>
+        {
+            ["guest"] = new Role("realm-guest", new RoleArgs { RealmId = realm.Id, Name = "guest" }),
+            ["user"] = new Role("realm-user", new RoleArgs { RealmId = realm.Id, Name = "user" }),
+            ["manager"] = new Role("realm-manager", new RoleArgs { RealmId = realm.Id, Name = "manager" })
+        };
+        // Admin composes manager and user; manager stays separate so it never inherits user's orders:create or admin's payments.
+        roles["admin"] = new Role("realm-admin", new RoleArgs
+        {
+            RealmId = realm.Id,
+            Name = "admin",
+            CompositeRoles = { roles["manager"].Id, roles["user"].Id }
+        });
 
         var resourceServers = new Dictionary<string, Dictionary<string, string[]>>
         {
@@ -57,24 +67,21 @@ public sealed class RealmStack : Stack
                 ["payments:refund"] = ["admin"]
             }
         };
-        var postman = CreateClient(realm, "postman", "PUBLIC", true, false,
-            ["https://oauth.pstmn.io/v1/callback"], null);
-        var swagger = CreateClient(realm, "swagger", "PUBLIC", true, false,
-            [config.Require("swaggerRedirectUri")], null);
-        var aggregator = CreateClient(realm, "aggregator-service", "CONFIDENTIAL", false, true,
-            [], aggregatorSecret);
+        var postman = ClientFactory.CreatePublicCodeClient(realm, "postman", ["https://oauth.pstmn.io/v1/callback"]);
+        var swagger = ClientFactory.CreatePublicCodeClient(realm, "swagger", [config.Require("swaggerRedirectUri")]);
+        var aggregator = ClientFactory.CreateConfidentialM2MClient(realm, "aggregator-service", aggregatorSecret);
 
         foreach (var (name, permissions) in resourceServers)
             CreateResourceServer(realm, name, permissions, roles, aggregator);
 
         foreach (var (clientName, client) in new[] { ("postman", postman), ("swagger", swagger), ("aggregator-service", aggregator) })
         {
-            AddDefaultScopes(realm, clientName, client);
+            client.WithDefaultScopes(realm, clientName);
             foreach (var audience in resourceServers.Keys)
             {
                 if (clientName == "aggregator-service" && audience == "payments-api")
                     continue;
-                AddAudience(realm, clientName, client, audience);
+                client.WithAudienceMapper(realm, clientName, audience);
             }
         }
 
@@ -104,33 +111,6 @@ public sealed class RealmStack : Stack
         ClientIds = Output.Create(new[] { "postman", "swagger", "aggregator-service" });
         ClientSecrets = aggregatorSecret.Apply(secret =>
             ImmutableDictionary<string, string>.Empty.Add("aggregator-service", secret));
-    }
-
-    private static void AddDefaultScopes(Realm realm, string clientName, Client client)
-        => _ = new ClientDefaultScopes($"{clientName}-default-scopes", new ClientDefaultScopesArgs
-        {
-            RealmId = realm.Id, ClientId = client.Id,
-            DefaultScopes = { "profile", "email", "roles", "web-origins" }
-        });
-
-    private static void AddAudience(Realm realm, string clientName, Client client, string audience)
-        => _ = new AudienceProtocolMapper($"{clientName}-{audience}-audience", new AudienceProtocolMapperArgs
-        {
-            RealmId = realm.Id, ClientId = client.Id, Name = $"{audience}-audience",
-            IncludedCustomAudience = audience, AddToAccessToken = true
-        });
-
-    private static Client CreateClient(Realm realm, string name, string accessType, bool standardFlow,
-        bool serviceAccount, string[] redirectUris, Input<string>? secret)
-    {
-        return new Client(name, new ClientArgs
-        {
-            RealmId = realm.Id, ClientId = name, Name = name, Enabled = true,
-            AccessType = accessType, StandardFlowEnabled = standardFlow,
-            ServiceAccountsEnabled = serviceAccount, DirectAccessGrantsEnabled = false,
-            ValidRedirectUris = redirectUris, ClientSecret = secret,
-            PkceCodeChallengeMethod = standardFlow ? "S256" : (Input<string>?)null
-        });
     }
 
     private static void CreateResourceServer(Realm realm, string name,
