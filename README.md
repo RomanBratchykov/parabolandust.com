@@ -681,3 +681,24 @@ See the [runtime verification procedure](docs/lab8-verification.md) for startup,
 isolated fixtures, replay, outages, DLQ inspection, and required screenshots.
 Automated checks and the whole-change review do not replace live acceptance;
 broker/database recovery and exported Aspire traces remain to be demonstrated.
+
+
+## Lab 09 authentication and authorization
+
+The platform supports three authentication providers selected at startup via `Authentication:Provider` (`IdentityJwt`, `IdentityServer`, or `Keycloak`). Only one issuer is active per run; tokens from inactive issuers are rejected.
+
+### Run modes
+
+1. **IdentityJwt (Part 1 — ASP.NET Identity + JWT):**
+   - `Services/Auth/Auth.Api` manages `IdentityDb` (PostgreSQL `identity_db`), password/lockout rules (min length 8, lockout after 5 failures), `User`/`Admin` roles, 15-minute access JWTs, 7-day `HttpOnly` refresh cookies with atomic rotation, email confirmation, password reset, and all 18 `/auth/**` and `/users/**` routes.
+   - Development emails are written to the configured `Email:PickupDirectory`.
+   - `Accounts.Api` links `(issuer, subject)` to numeric `users.user_id` via `identity_links` and `/internal/identity/self` (`db/p1/migrations/20261125_identity_links.sql` for existing volumes).
+2. **IdentityServer (Part 2 — Duende OAuth 2.0):**
+   - `Platform.IdentityServer` runs on `https://localhost:5002` with separate PostgreSQL `IdentityServerDb` (`identityserver_db`), 3 EF Core contexts, Quickstart UI, `orders_api`/`products_api` resources and scopes, and `postman` (Code), `swagger` (public Code + PKCE), and `aggregator_service` (Client Credentials) clients.
+   - Gateway Swagger UI at `https://localhost:5001/swagger` enables OAuth 2.0 Authorization Code + PKCE (`swagger` client).
+3. **Keycloak + Pulumi IaC (Part 3):**
+   - AppHost runs Keycloak on `http://localhost:8080` with persistent storage and secret bootstrap credentials.
+   - `infra/keycloak/` provisions realm `DevRealmDrivers`, 3 resource servers (`orders-api`, `products-api`, `payments-api`), 13 scopes/permissions, `admin`/`manager`/`user`/`guest` roles (with `admin` composite role), `ClientFactory`/`ClientExtensions`, and demo users via `pulumi preview` / `pulumi up`.
+   - `Platform.ServiceDefaults/Authorization/` enforces `[RequirePermission]` locally on every matrix endpoint (`/orders`, `/products`, `/payments`) and fails closed on missing or malformed `authorization.permissions` claims.
+
+See [Lab 9 runtime verification checklist](docs/lab9-verification.md), [defense notes](docs/lab9/defense-notes.md), and the [Postman collection](docs/lab9/postman-collection.json) + [placeholder environment](docs/lab9/postman-environment.json).

@@ -1,0 +1,25 @@
+{
+  "name": "Parabolandust Lab 9 (Placeholders Only)",
+  "values": [
+    { "key": "gatewayUrl", "value": "http://localhost:5000", "enabled": true },
+    { "key": "gatewayHttpsUrl", "value": "https://localhost:5001", "enabled": true },
+    { "key": "identityServerUrl", "value": "https://localhost:5002", "enabled": true },
+    { "key": "keycloakRealmUrl", "value": "http://localhost:8080/realms/DevRealmDrivers", "enabled": true },
+    { "key": "demoUserName", "value": "player1", "enabled": true },
+    { "key": "demoEmail", "value": "player1@example.invalid", "enabled": true },
+    { "key": "demoPassword", "value": "<set-locally>", "enabled": true },
+    { "key": "newPassword", "value": "<set-locally>", "enabled": true },
+    { "key": "authUserId", "value": "<set-after-register>", "enabled": true },
+    { "key": "accountUserId", "value": "1", "enabled": true },
+    { "key": "emailConfirmToken", "value": "<read-from-pickup-dir>", "enabled": true },
+    { "key": "passwordResetToken", "value": "<read-from-pickup-dir>", "enabled": true },
+    { "key": "accessToken", "value": "<set-after-login>", "enabled": true },
+    { "key": "adminAccessToken", "value": "<set-after-admin-login>", "enabled": true },
+    { "key": "aggregatorSecret", "value": "<set-locally>", "enabled": true },
+    { "key": "keycloakAccessToken", "value": "<set-after-keycloak-code-flow>", "enabled": true },
+    { "key": "roleToken", "value": "<set-role-rpt-or-jwt>", "enabled": true },
+    { "key": "orderId", "value": "1", "enabled": true },
+    { "key": "orderRowVersion", "value": "1", "enabled": true },
+    { "key": "productId", "value": "1", "enabled": true }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "Parabolandust Lab 9 — Auth, OAuth 2.0 & Permission Matrix",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Manual verification requests for Lab 9 across IdentityJwt, Duende IdentityServer, and Keycloak + Pulumi."
+  },
+  "item": [
+    {
+      "name": "1. Auth Service (Identity + JWT)",
+      "item": [
+        { "name": "POST /auth/register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userName\": \"{{demoUserName}}\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/register" } },
+        { "name": "POST /auth/verify-email", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{authUserId}}\",\n  \"token\": \"{{emailConfirmToken}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/verify-email" } },
+        { "name": "POST /auth/resend-verification", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/resend-verification" } },
+        { "name": "POST /auth/login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userNameOrEmail\": \"{{demoUserName}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/login" } },
+        { "name": "POST /auth/refresh-token", "request": { "method": "POST", "url": "{{gatewayHttpsUrl}}/auth/refresh-token" } },
+        { "name": "POST /auth/revoke-token", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayHttpsUrl}}/auth/revoke-token" } },
+        { "name": "POST /auth/logout", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayHttpsUrl}}/auth/logout" } },
+        { "name": "POST /auth/forgot-password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/forgot-password" } },
+        { "name": "POST /auth/reset-password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"token\": \"{{passwordResetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/reset-password" } },
+        { "name": "POST /auth/change-password", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{demoPassword}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/auth/change-password" } },
+        { "name": "GET /users (Admin)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }], "url": "{{gatewayHttpsUrl}}/users" } },
+        { "name": "GET /users/{id} (Owner/Admin)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}" } },
+        { "name": "PUT /users/{id} (Owner/Admin)", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userName\": \"{{demoUserName}}\"\n}" }, "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}" } },
+        { "name": "DELETE /users/{id} (Admin)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }], "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}" } },
+        { "name": "GET /users/{id}/refresh-tokens", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}/refresh-tokens" } },
+        { "name": "GET /users/{id}/roles", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}/roles" } },
+        { "name": "POST /users/{id}/roles (Admin)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"role\": \"Admin\"\n}" }, "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}/roles" } },
+        { "name": "DELETE /users/{id}/roles/{role} (Admin)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }], "url": "{{gatewayHttpsUrl}}/users/{{authUserId}}/roles/Admin" } }
+      ]
+    },
+    {
+      "name": "2. OAuth 2.0 (Duende / Keycloak)",
+      "item": [
+        { "name": "Duende Discovery", "request": { "method": "GET", "url": "{{identityServerUrl}}/.well-known/openid-configuration" } },
+        { "name": "Duende Client Credentials (Aggregator)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }], "body": { "mode": "urlencoded", "urlencoded": [{ "key": "grant_type", "value": "client_credentials" }, { "key": "client_id", "value": "aggregator_service" }, { "key": "client_secret", "value": "{{aggregatorSecret}}" }, { "key": "scope", "value": "orders.read products.read" }] }, "url": "{{identityServerUrl}}/connect/token" } },
+        { "name": "Keycloak Realm Discovery", "request": { "method": "GET", "url": "{{keycloakRealmUrl}}/.well-known/openid-configuration" } },
+        { "name": "Keycloak UMA RPT Exchange (orders-api)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{keycloakAccessToken}}" }, { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }], "body": { "mode": "urlencoded", "urlencoded": [{ "key": "grant_type", "value": "urn:ietf:params:oauth:grant-type:uma-ticket" }, { "key": "audience", "value": "orders-api" }] }, "url": "{{keycloakRealmUrl}}/protocol/openid-connect/token" } },
+        { "name": "GET /api/aggregator/users/{userId}/dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{gatewayUrl}}/api/aggregator/users/{{accountUserId}}/dashboard" } }
+      ]
+    },
+    {
+      "name": "3. Permission Matrix (13 Endpoints)",
+      "item": [
+        { "name": "GET /orders (orders:read)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/orders" } },
+        { "name": "POST /orders (orders:create)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userId\": {{accountUserId}},\n  \"donationAmount\": 10.00,\n  \"currency\": \"USD\",\n  \"isAnonymous\": false\n}" }, "url": "{{gatewayUrl}}/orders" } },
+        { "name": "PUT /orders/{id} (orders:update)", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"donationAmount\": 15.00,\n  \"currency\": \"USD\",\n  \"isAnonymous\": false,\n  \"expectedRowVersion\": {{orderRowVersion}}\n}" }, "url": "{{gatewayUrl}}/orders/{{orderId}}" } },
+        { "name": "DELETE /orders/{id} (orders:delete)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/orders/{{orderId}}" } },
+        { "name": "POST /orders/{id}/approve (orders:approve)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/orders/{{orderId}}/approve?expectedRowVersion={{orderRowVersion}}" } },
+        { "name": "GET /products (products:read)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/products" } },
+        { "name": "POST /products (products:create)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"adminId\": 1,\n  \"title\": \"Lab 9 Release\",\n  \"mainInfo\": \"Matrix demonstration item\"\n}" }, "url": "{{gatewayUrl}}/products" } },
+        { "name": "PUT /products/{id} (products:update)", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Lab 9 Release Updated\",\n  \"mainInfo\": \"Updated matrix item\"\n}" }, "url": "{{gatewayUrl}}/products/{{productId}}" } },
+        { "name": "DELETE /products/{id} (products:delete)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/products/{{productId}}" } },
+        { "name": "POST /products/{id}/publish (products:publish)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"publishedBy\": \"lab9-manager\"\n}" }, "url": "{{gatewayUrl}}/products/{{productId}}/publish" } },
+        { "name": "GET /payments (payments:read)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/payments" } },
+        { "name": "POST /payments/process (payments:process)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/payments/process" } },
+        { "name": "POST /payments/refund (payments:refund)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{roleToken}}" }], "url": "{{gatewayUrl}}/payments/refund" } }
+      ]
+    }
+  ]
+}
