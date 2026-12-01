@@ -50,12 +50,15 @@ public sealed class GrpcTimeoutTests
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ApplicationName = "Platform.Aggregator" });
         builder.AddServiceDefaults();
+        TestAuthContext.Configure(builder);
         builder.Services.AddGrpcDashboardClients();
         builder.Services.AddDashboardClients();
         builder.Services.AddScoped<PlayerDashboardService>();
         builder.Services.AddGrpcClient<AccountsReader.AccountsReaderClient>()
             .ConfigurePrimaryHttpMessageHandler(() => new SlowTransport());
-        return builder.Build();
+        var host = builder.Build();
+        TestAuthContext.AttachCaller(host.Services);
+        return host;
     }
 
     private sealed class SlowTransport : HttpMessageHandler

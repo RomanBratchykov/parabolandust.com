@@ -29,6 +29,7 @@ public sealed class GrpcRetryTests
     {
         var builder = Host.CreateApplicationBuilder();
         builder.AddServiceDefaults();
+        TestAuthContext.Configure(builder);
         builder.Services.AddGrpcDashboardClients();
         var transport = new GrpcFailureTransport(status);
         builder.Services.AddGrpcClient<AccountsReader.AccountsReaderClient>()
@@ -38,6 +39,7 @@ public sealed class GrpcRetryTests
         builder.Services.AddGrpcClient<GameStats.Grpc.GameStatsReader.GameStatsReaderClient>()
             .ConfigurePrimaryHttpMessageHandler(() => transport);
         using var host = builder.Build();
+        TestAuthContext.AttachCaller(host.Services);
         var exception = await Assert.ThrowsAsync<RpcException>(async () =>
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);

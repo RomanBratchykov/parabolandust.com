@@ -19,6 +19,7 @@ public sealed class GrpcTransportResilienceTests
     {
         var builder = Host.CreateApplicationBuilder();
         builder.AddServiceDefaults();
+        TestAuthContext.Configure(builder);
         var exporter = new PollyEventExporter();
         builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
             .AddReader(new PeriodicExportingMetricReader(exporter, exportIntervalMilliseconds: 60000)));
@@ -27,6 +28,7 @@ public sealed class GrpcTransportResilienceTests
         builder.Services.AddGrpcClient<AccountsReader.AccountsReaderClient>()
             .ConfigurePrimaryHttpMessageHandler(() => transport);
         using var host = builder.Build();
+        TestAuthContext.AttachCaller(host.Services);
         var metrics = host.Services.GetRequiredService<MeterProvider>();
         var client = host.Services.GetRequiredService<AccountsReader.AccountsReaderClient>();
 
