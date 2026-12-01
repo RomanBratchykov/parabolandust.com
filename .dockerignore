@@ -1,3 +1,11 @@
 **/bin*/
 **/obj/
 .git/
+.vs/
+.vscode/
+tasks/
+docs/
+uikit/
+infra/
+*.md
+!deploy/k8s/README.md
