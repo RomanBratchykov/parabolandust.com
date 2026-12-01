@@ -8,12 +8,12 @@ using Platform.ServiceDefaults;
 using Platform.Caching;
 using Platform.Aggregator.Caching;
 using Platform.ServiceDefaults.Authentication;
+using Platform.ServiceDefaults.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddPlatformAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization(options => options.AddPolicy("InterimAdmin", policy =>
-    policy.AddAuthenticationSchemes(PlatformAuthentication.Scheme).RequireRole("Admin")));
+builder.Services.AddPlatformAuthorization(builder.Configuration);
 builder.AddRedisDistributedCache("redis", settings => settings.DisableHealthChecks = true);
 builder.Services.AddPlatformCaching();
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -49,7 +49,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapControllers().RequireAuthorization("InterimAdmin");
+app.MapControllers().RequireAuthorization(PlatformAuthentication.BusinessPolicy);
 app.MapDefaultEndpoints();
 app.Run();
 

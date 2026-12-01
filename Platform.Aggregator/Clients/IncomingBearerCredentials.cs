@@ -13,12 +13,13 @@ public sealed class IncomingBearerCredentials(IHttpContextAccessor accessor, ICo
         var context = accessor.HttpContext
             ?? throw new InvalidOperationException("A validated incoming request is required for a business RPC.");
         var authentication = await context.AuthenticateAsync(PlatformAuthentication.Scheme);
-        if (!authentication.Succeeded || authentication.Principal?.IsInRole("Admin") != true)
-            throw new InvalidOperationException("An authenticated administrator is required for a business RPC.");
+        if (!authentication.Succeeded || authentication.Principal?.Identity?.IsAuthenticated != true)
+            throw new InvalidOperationException("An authenticated caller is required for a business RPC.");
 
-        if (configuration["Authentication:Provider"] == "IdentityServer")
+        var provider = configuration["Authentication:Provider"];
+        if (provider == "IdentityServer")
             return await identityServerTokens.GetAsync(cancellationToken);
-        if (configuration["Authentication:Provider"] != "IdentityJwt")
+        if (provider is not ("IdentityJwt" or "Keycloak"))
             throw new InvalidOperationException("Downstream credentials are not configured for the active provider.");
 
         var header = context.Request.Headers.Authorization;

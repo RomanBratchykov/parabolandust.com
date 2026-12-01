@@ -13,12 +13,12 @@ using Platform.Caching;
 using Platform.ServiceDefaults.Grpc;
 using GameStats.WebApi.Messaging;
 using Platform.ServiceDefaults.Authentication;
+using Platform.ServiceDefaults.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddPlatformAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization(options => options.AddPolicy("InterimAdmin", policy =>
-    policy.AddAuthenticationSchemes(PlatformAuthentication.Scheme).RequireRole("Admin")));
+builder.Services.AddPlatformAuthorization(builder.Configuration);
 builder.AddGameStatsMessaging();
 builder.WebHost.ConfigureKestrel(options =>
     options.ConfigureEndpointDefaults(endpoint => endpoint.Protocols = HttpProtocols.Http1AndHttp2));
@@ -53,12 +53,14 @@ if (app.Environment.IsDevelopment())
 
 using var source = new ActivitySource("Platform.GameStats");
 app.MapGet("/api/stats/users/{userId:long}", async Task<IResult> (
-    long userId, IPlayerStatisticsService service, ILoggerFactory loggerFactory, BusinessMetrics metrics,
-    CancellationToken cancellationToken) =>
+    long userId, HttpContext httpContext, CallerAccountResolver resolver, IPlayerStatisticsService service,
+    ILoggerFactory loggerFactory, BusinessMetrics metrics, CancellationToken cancellationToken) =>
 {
     using var operation = metrics.Start("statistics.read");
     if (userId <= 0)
         return Results.Problem(statusCode: 400, title: "User ID must be positive.");
+    if (!await resolver.CanAccessUserAsync(httpContext, userId, cancellationToken))
+        return Results.Forbid();
 
     using var activity = source.StartActivity("GetPlayerStatistics");
     activity?.SetTag("user.id", userId);
@@ -71,7 +73,7 @@ app.MapGet("/api/stats/users/{userId:long}", async Task<IResult> (
     operation.Succeed();
     return Results.Ok(statistics);
 })
-    .RequireAuthorization("InterimAdmin")
+    .RequireAuthorization(PlatformAuthorization.OrdersRead)
     .WithName("GetPlayerStatistics")
     .Produces<PlayerStatistics>()
     .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -79,6 +81,6 @@ app.MapGet("/api/stats/users/{userId:long}", async Task<IResult> (
     .ProducesProblem(StatusCodes.Status500InternalServerError);
 
 app.MapDefaultEndpoints();
-app.MapGrpcService<GameStatsGrpcService>().RequireAuthorization("InterimAdmin");
+app.MapGrpcService<GameStatsGrpcService>().RequireAuthorization(PlatformAuthorization.OrdersRead);
 app.MapGrpcHealthChecksService();
 app.Run();

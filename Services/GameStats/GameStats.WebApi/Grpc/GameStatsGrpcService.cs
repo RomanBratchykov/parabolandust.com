@@ -3,11 +3,13 @@ using GameStats.Grpc;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Platform.ServiceDefaults;
+using Platform.ServiceDefaults.Authorization;
 
 namespace GameStats.WebApi.Grpc;
 
 public sealed class GameStatsGrpcService(
-    IPlayerStatisticsService service, ILogger<GameStatsGrpcService> logger, BusinessMetrics metrics)
+    IPlayerStatisticsService service, CallerAccountResolver resolver,
+    ILogger<GameStatsGrpcService> logger, BusinessMetrics metrics)
     : GameStatsReader.GameStatsReaderBase
 {
     public override async Task<StatisticsReply> GetStatistics(UserRequest request, ServerCallContext context)
@@ -15,6 +17,8 @@ public sealed class GameStatsGrpcService(
         using var operation = metrics.Start("statistics.read");
         if (request.UserId <= 0)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "User ID must be positive."));
+        if (!await resolver.CanServiceOrOwnerReadAsync(context.GetHttpContext(), request.UserId, context.CancellationToken))
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Caller cannot access these statistics."));
 
         try
         {
