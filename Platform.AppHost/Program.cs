@@ -13,9 +13,15 @@ var bootstrapScript = Path.Combine(builder.AppHostDirectory, "DatabaseBootstrap.
 
 var postgres = builder.AddPostgres("platform-postgres")
     .WithPassword(postgresPassword)
-    .WithDataVolume("parabolandust-platform-postgres-data")
-    .WithBindMount(accountsScripts, "/platform/accounts", isReadOnly: true)
-    .WithBindMount(bootstrapScript, "/docker-entrypoint-initdb.d/01-platform.sh", isReadOnly: true);
+    .WithDataVolume("parabolandust-platform-postgres-data");
+
+// Host-local bind mounts cannot be exported to Kubernetes; only attach them in local run mode.
+if (!builder.ExecutionContext.IsPublishMode)
+{
+    postgres = postgres
+        .WithBindMount(accountsScripts, "/platform/accounts", isReadOnly: true)
+        .WithBindMount(bootstrapScript, "/docker-entrypoint-initdb.d/01-platform.sh", isReadOnly: true);
+}
 
 var accountsDb = postgres.AddDatabase("AccountsDb", "accounts_db_p1");
 var newslettersDb = postgres.AddDatabase("NewslettersDb", "accounts_db_p2");

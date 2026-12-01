@@ -28,7 +28,7 @@ builder.Services.AddOptions<DownstreamOptions>()
     .ValidateOnStart();
 builder.Services.AddProblemDetails();
 builder.Services.AddDashboardClients();
-builder.Services.AddGrpcDashboardClients();
+builder.Services.AddGrpcDashboardClients(builder.Configuration);
 builder.Services.AddScoped<PlayerDashboardService>();
 builder.Services.AddScoped<PlayerDashboardCache>();
 builder.Services.AddEndpointsApiExplorer();

@@ -12,25 +12,27 @@ namespace Platform.Aggregator.Clients;
 
 public static class GrpcClientRegistration
 {
-    public static IServiceCollection AddGrpcDashboardClients(this IServiceCollection services)
+    public static IServiceCollection AddGrpcDashboardClients(this IServiceCollection services, IConfiguration? configuration = null)
     {
+        var useHttp = configuration?.GetValue<bool>("Downstream:UseHttp") == true;
         services.AddHttpContextAccessor();
         services.AddHttpClient("identityserver-token", client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<IdentityServerTokenProvider>();
         services.AddScoped<IncomingBearerCredentials>();
         // Accounts is required; optional projections get fewer attempts for faster partial responses.
-        Register<AccountsReader.AccountsReaderClient>(services, "accounts-api", "accounts.v1.AccountsReader", "GetUser", 4);
-        Register<NewslettersReader.NewslettersReaderClient>(services, "newsletters-api", "newsletters.v1.NewslettersReader", "GetUserSubscriptions", 2);
-        Register<GameStatsReader.GameStatsReaderClient>(services, "gamestats-api", "gamestats.v1.GameStatsReader", "GetStatistics", 2);
+        Register<AccountsReader.AccountsReaderClient>(services, "accounts-api", "accounts.v1.AccountsReader", "GetUser", 4, useHttp);
+        Register<NewslettersReader.NewslettersReaderClient>(services, "newsletters-api", "newsletters.v1.NewslettersReader", "GetUserSubscriptions", 2, useHttp);
+        Register<GameStatsReader.GameStatsReaderClient>(services, "gamestats-api", "gamestats.v1.GameStatsReader", "GetStatistics", 2, useHttp);
         services.AddTransient<GrpcCall>();
         return services;
     }
 
     private static void Register<TClient>(IServiceCollection services, string service,
-        string grpcService, string method, int maxAttempts) where TClient : class
+        string grpcService, string method, int maxAttempts, bool useHttp) where TClient : class
     {
+        var scheme = useHttp ? "http" : "https";
 #pragma warning disable EXTEXP0001 // Replace shared defaults rather than stacking resilience handlers.
-        services.AddGrpcClient<Health.HealthClient>(service, options => options.Address = new Uri($"https://{service}"))
+        services.AddGrpcClient<Health.HealthClient>(service, options => options.Address = new Uri($"{scheme}://{service}"))
             .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan)
             .RemoveAllResilienceHandlers();
         services.AddHealthChecks().Add(new HealthCheckRegistration(service, provider =>
@@ -38,7 +40,7 @@ public static class GrpcClientRegistration
                 .CreateClient<Health.HealthClient>(service), service,
                 provider.GetRequiredService<ILogger<GrpcDependencyHealthCheck>>()),
             HealthStatus.Unhealthy, ["grpc", "downstream", "ready"], TimeSpan.FromSeconds(3)));
-        services.AddGrpcClient<TClient>(options => options.Address = new Uri($"https://{service}"))
+        services.AddGrpcClient<TClient>(options => options.Address = new Uri($"{scheme}://{service}"))
             .AddCallCredentials(async (context, metadata, serviceProvider) =>
             {
                 var credentials = serviceProvider.GetRequiredService<IncomingBearerCredentials>();
@@ -46,7 +48,11 @@ public static class GrpcClientRegistration
                 metadata.Add("authorization", $"Bearer {bearer}");
             })
             .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan)
-            .ConfigureChannel(channel => channel.ServiceConfig = new ServiceConfig
+            .ConfigureChannel(channel =>
+            {
+                if (useHttp)
+                    channel.UnsafeUseInsecureChannelCallCredentials = true;
+                channel.ServiceConfig = new ServiceConfig
             {
                 MethodConfigs =
                 {
@@ -63,6 +69,7 @@ public static class GrpcClientRegistration
                         }
                     }
                 }
+                };
             })
             .RemoveAllResilienceHandlers()
             .AddStandardResilienceHandler(options =>
