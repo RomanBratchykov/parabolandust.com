@@ -1,0 +1,33 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gamestats-api
+  labels:
+    app: gamestats-api
+spec:
+  minReadySeconds: 60
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gamestats-api
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: gamestats-api
+    spec:
+      containers:
+      - name: gamestats-api
+        image: gamestats-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: https
+          containerPort: 8443
+        envFrom:
+        - configMapRef:
+            name: gamestats-api-env
+      terminationGracePeriodSeconds: 180

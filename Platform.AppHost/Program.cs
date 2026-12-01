@@ -68,8 +68,9 @@ IResourceBuilder<ProjectResource> ConfigureBusinessAuthentication(
 var mongoPassword = builder.AddParameter("mongo-password", secret: true);
 #pragma warning disable ASPIREMONGODB001 // Single-member replica set enables local projection transactions.
 var mongo = builder.AddMongoDB("platform-mongo", password: mongoPassword)
-    .WithReplicaSet()
     .WithDataVolume("parabolandust-platform-mongo-data");
+if (!builder.ExecutionContext.IsPublishMode)
+    mongo = mongo.WithReplicaSet();
 #pragma warning restore ASPIREMONGODB001
 
 var gameStatsDb = mongo.AddDatabase("GameStatsDb", "game_stats_db");

@@ -1,0 +1,38 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: platform-postgres
+  labels:
+    app: platform-postgres
+spec:
+  serviceName: "platform-postgres"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: platform-postgres
+  template:
+    metadata:
+      labels:
+        app: platform-postgres
+    spec:
+      containers:
+        - name: platform-postgres
+          image: docker.io/library/postgres:18.3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: platform-postgres-env
+          volumeMounts:
+            - name: parabolandust-platform-postgres-data
+              mountPath: /var/lib/postgresql
+  volumeClaimTemplates:
+    - metadata:
+        name: parabolandust-platform-postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

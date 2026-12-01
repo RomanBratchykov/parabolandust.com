@@ -1,0 +1,29 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: identity-server-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - HTTPS_PORTS=8443
+    - ConnectionStrings__IdentityServerDb=Host=platform-postgres;Port=5432;Username=postgres;Password=PLACEHOLDER_POSTGRES;Database=identityserver_db
+    - IDENTITYSERVERDB_HOST=platform-postgres
+    - IDENTITYSERVERDB_PORT=5432
+    - IDENTITYSERVERDB_USERNAME=postgres
+    - IDENTITYSERVERDB_PASSWORD=PLACEHOLDER_POSTGRES
+    - IDENTITYSERVERDB_URI=postgresql://postgres:{postgres-password-uri-encoded.value}@platform-postgres:5432/identityserver_db
+    - IDENTITYSERVERDB_JDBCCONNECTIONSTRING=jdbc:postgresql://platform-postgres:5432/identityserver_db
+    - IDENTITYSERVERDB_DATABASENAME=identityserver_db
+    - DataProtection__KeyPath=/keys/idsrv
+    - Clients__Postman__Secret=PLACEHOLDER_POSTMAN
+    - Clients__Aggregator__Secret=PLACEHOLDER_AGGREGATOR
+    - Clients__Swagger__RedirectUri=https://localhost:5001/swagger/oauth2-redirect.html
+    - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+    - OTEL_SERVICE_NAME=identity-server
+    - ASPNETCORE_URLS=http://+:8080;
+

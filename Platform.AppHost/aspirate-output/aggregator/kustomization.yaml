@@ -1,0 +1,32 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: aggregator-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - HTTP_PORTS=8080
+    - Authentication__Provider=IdentityJwt
+    - Jwt__Issuer=parabolandust-auth
+    - Jwt__Audience=parabolandust-api
+    - Jwt__SecretKey=PLACEHOLDER_JWT_SECRET_32_BYTES_LONG
+    - ACCOUNTS_API_HTTP=http://accounts-api:8080
+    - services__accounts-api__http__0=http://accounts-api:8080
+    - NEWSLETTERS_API_HTTP=http://newsletters-api:8080
+    - services__newsletters-api__http__0=http://newsletters-api:8080
+    - GAMESTATS_API_HTTP=http://gamestats-api:8080
+    - services__gamestats-api__http__0=http://gamestats-api:8080
+    - ConnectionStrings__redis=redis:6379,password=U0AMjW1aFr0zaqc9xpWOKu
+    - REDIS_HOST=redis
+    - REDIS_PORT=6379
+    - REDIS_PASSWORD=U0AMjW1aFr0zaqc9xpWOKu
+    - REDIS_URI=http://:{redis-password-uri-encoded.value}@redis:6379
+    - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+    - OTEL_SERVICE_NAME=aggregator
+    - ASPNETCORE_URLS=http://+:8080;
+

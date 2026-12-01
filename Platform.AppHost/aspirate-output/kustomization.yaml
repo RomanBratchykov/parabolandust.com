@@ -1,0 +1,23 @@
+namespace: parabolandust-lab10
+
+resources:
+- platform-postgres
+- platform-mongo
+- redis
+- messaging
+- keycloak
+- payments-api
+- auth-api
+- identity-server
+- accounts-api
+- newsletters-api
+- gamestats-api
+- aggregator
+- gateway
+- namespace.yaml
+- dashboard.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+

@@ -1,0 +1,42 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: newsletters-api-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - HTTP_PORTS=8080
+    - Authentication__Provider=IdentityJwt
+    - Jwt__Issuer=parabolandust-auth
+    - Jwt__Audience=parabolandust-api
+    - Jwt__SecretKey=PLACEHOLDER_JWT_SECRET_32_BYTES_LONG
+    - ConnectionStrings__NewslettersDb=Host=platform-postgres;Port=5432;Username=postgres;Password=PLACEHOLDER_POSTGRES;Database=accounts_db_p2
+    - NEWSLETTERSDB_HOST=platform-postgres
+    - NEWSLETTERSDB_PORT=5432
+    - NEWSLETTERSDB_USERNAME=postgres
+    - NEWSLETTERSDB_PASSWORD=PLACEHOLDER_POSTGRES
+    - NEWSLETTERSDB_URI=postgresql://postgres:{postgres-password-uri-encoded.value}@platform-postgres:5432/accounts_db_p2
+    - NEWSLETTERSDB_JDBCCONNECTIONSTRING=jdbc:postgresql://platform-postgres:5432/accounts_db_p2
+    - NEWSLETTERSDB_DATABASENAME=accounts_db_p2
+    - ConnectionStrings__messaging=amqp://guest:{messaging-password-uri-encoded.value}@messaging:5672
+    - MESSAGING_HOST=messaging
+    - MESSAGING_PORT=5672
+    - MESSAGING_USERNAME=guest
+    - MESSAGING_PASSWORD=u1tNwpJcZuZZpkX34F7irj
+    - MESSAGING_URI=amqp://guest:{messaging-password-uri-encoded.value}@messaging:5672
+    - ConnectionStrings__redis=redis:6379,password=U0AMjW1aFr0zaqc9xpWOKu
+    - REDIS_HOST=redis
+    - REDIS_PORT=6379
+    - REDIS_PASSWORD=U0AMjW1aFr0zaqc9xpWOKu
+    - REDIS_URI=http://:{redis-password-uri-encoded.value}@redis:6379
+    - ACCOUNTS_API_HTTP=http://accounts-api:8080
+    - services__accounts-api__http__0=http://accounts-api:8080
+    - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+    - OTEL_SERVICE_NAME=newsletters-api
+    - ASPNETCORE_URLS=http://+:8080;
+
